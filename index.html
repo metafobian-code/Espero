@@ -504,6 +504,43 @@ function glitchPost(now){
 }
 document.getElementById('glt').addEventListener('click',startGlitch);
 
+/* winged skeletons carrying their memories, flying toward the lens */
+const SPR=[];
+function mirror(img){const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.translate(c.width,0);x.scale(-1,1);x.drawImage(img,0,0);return c}
+['angel-a.webp','angel-b.webp'].forEach((src,k)=>{
+  const im=new Image();
+  im.onload=()=>{SPR[k]={img:im,w:im.naturalWidth,h:im.naturalHeight};SPR[k+2]={img:mirror(im),w:im.naturalWidth,h:im.naturalHeight}};
+  im.src=src;
+});
+/* sprite 0/1 face right and fly on the left side; their mirrors 2/3 on the right */
+const ANG=[0,1,2,3].map(i=>({spr:i,side:i<2?Math.PI:0,z:.5+i*.68,off:(i%2?.35:-.25),rr:i%2?.62:.5,ph:i*1.7}));
+const AZ0=.42,AZ1=ZFAR-.05,AV=.22;
+function drawAngels(dt,cx,cy,now){
+  for(const a of ANG){
+    a.z+=AV*dt*boost;
+    if(a.z>AZ1){a.z=AZ0;a.off=(Math.random()-.5)*.7;a.rr=.45+Math.random()*.25}
+  }
+  const order=[...ANG].sort((p,q)=>q.z-p.z);   /* farthest first */
+  for(const a of order){
+    const s=SPR[a.spr];if(!s)continue;
+    const z=a.z,ang=a.side+a.off+Math.sin(now*.0004+a.ph)*.12;
+    const R=a.rr*F/z;
+    const bob=Math.sin(now*.0021+a.ph)*.03;
+    const x=cx+Math.cos(ang)*R,y=cy+Math.sin(ang)*R*.8+bob*F/z;
+    const hpx=.62*F/z,wpx=hpx*s.w/s.h;
+    const tin=Math.min(1,(z-AZ0)/.35),tout=Math.min(1,(AZ1-z)/.6);
+    ctx.globalAlpha=Math.max(0,Math.min(tin,tout))*(.55+.45*Math.min(1,1.2/z));
+    const tilt=(a.spr<2?1:-1)*(.12+Math.sin(now*.0017+a.ph)*.05);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.translate(x,y);ctx.rotate(tilt);
+    /* wingbeat: a slight breathing stretch */
+    const flap=1+Math.sin(now*.006+a.ph)*.025;
+    ctx.scale(flap,2-flap);
+    ctx.drawImage(s.img,-wpx/2,-hpx/2,wpx,hpx);
+  }
+  ctx.globalAlpha=1;ctx.setTransform(1,0,0,1,0,0);
+}
+
 /* typing */
 let T=MAXAGE,rot=0,last=performance.now();
 const FS=40,GW=24; /* font size and monospace advance at that size */
@@ -570,6 +607,7 @@ function draw(now){
       if(inPh)ctx.shadowBlur=0;
     }
   }
+  drawAngels(dt,cx,cy,now);
   /* the typing caret at the head of the spiral */
   {
     const z=ZFAR+DZ*1.5,th=rot-DTH*1.2,x=cx+Math.cos(th)*F/z,y=cy+Math.sin(th)*F/z;
