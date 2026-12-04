@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ojo y cursor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: hypnotic, a little uncanny.
+   IDEA: an endless spiral of code typed by the eye; the sketched eye waits at the end and you never arrive.
+   PICTURE: full-screen canvas vortex of extruded letters spiralling toward a torn paper disc with the eye.
+   COLOUR and TYPE: near-black graphite, warm greys, one ember accent; JetBrains Mono throughout.
+   LAYOUT: tunnel fills the viewport, one floating control row at the bottom. */
+:root{color-scheme:dark;--bg:#09080b;--ink:#e9e6ff;--glow:#2fe0ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "JetBrains Mono",monospace;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.scene{position:fixed;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 50%,#17151c 0%,#09080b 65%)}
+.portal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;--paper:#fbe7d3;--skin:#7b3fd0;background:#141317;overflow:hidden;box-shadow:0 0 50px 6px #e0502022,0 0 0 1px #3a3640,0 0 0 6px #09080b}
+.portal .eye{position:absolute;left:50%;top:50%;width:100%;aspect-ratio:1;transform:translate(-50%,-50%);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.eye svg{width:100%;height:100%;display:block}
+#caret,#caretGlow,#irisLight{transition:opacity .08s}
+.off #caret{opacity:.05}.off #caretGlow{opacity:0}.off #irisLight{opacity:0}
+.grain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.35;mix-blend-mode:multiply}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scene.glitch{filter:grayscale(.35) contrast(1.15)}
+.scan{position:absolute;inset:0;pointer-events:none;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px)}
+.glitch .scan{opacity:1}
+.flash{position:absolute;inset:0;pointer-events:none;background:#fff;opacity:0;mix-blend-mode:overlay}
+</style>
+<div class="scene">
+  <div class="portal" id="portal">
+    <div class="eye" id="eye" role="button" tabindex="0" aria-label="Al fondo de una espiral de código, una lente robótica con un cursor parpadeando en el centro. Toca para activar el sonido.">
+<svg viewBox="0 0 600 600" aria-hidden="true">
+<defs>
+  <radialGradient id="housing" cx="40%" cy="35%" r="75%">
+    <stop offset="0" stop-color="#4a4752"/><stop offset=".45" stop-color="#25232b"/><stop offset="1" stop-color="#0e0d11"/>
+  </radialGradient>
+  <linearGradient id="bevel" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#a8a4b0"/><stop offset=".5" stop-color="#1c1b21"/><stop offset="1" stop-color="#6c6874"/>
+  </linearGradient>
+  <radialGradient id="barrel" cx="50%" cy="50%" r="50%">
+    <stop offset=".6" stop-color="#08070a"/><stop offset=".9" stop-color="#1a191e"/><stop offset="1" stop-color="#2c2a32"/>
+  </radialGradient>
+  <radialGradient id="glass" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#0d0204"/><stop offset=".35" stop-color="#3a0609"/><stop offset=".62" stop-color="#8e1810"/><stop offset=".84" stop-color="#c94a1c"/><stop offset=".94" stop-color="#d9823e"/><stop offset="1" stop-color="#2a0608"/>
+  </radialGradient>
+  <radialGradient id="glowG" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#f2a05a" stop-opacity=".45"/><stop offset=".45" stop-color="#d0561e" stop-opacity=".18"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="blade" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#26242c"/><stop offset=".6" stop-color="#16151a"/><stop offset="1" stop-color="#0b0a0d"/>
+  </linearGradient>
+  <filter id="blur"><feGaussianBlur stdDeviation="8"/></filter>
+  <filter id="blur2"><feGaussianBlur stdDeviation="2"/></filter>
+  <clipPath id="barrelClip"><circle cx="300" cy="300" r="214"/></clipPath>
+</defs>
+
+<!-- housing -->
+<circle cx="300" cy="300" r="298" fill="url(#housing)"/>
+<g id="knurl"></g>
+<circle cx="300" cy="300" r="262" fill="none" stroke="url(#bevel)" stroke-width="5"/>
+<!-- rotating focus scale -->
+<g id="hud" style="transform-origin:300px 300px">
+  <circle cx="300" cy="300" r="244" fill="#0e0a22"/>
+  <g id="ticks"></g>
+</g>
+<g id="screws"></g>
+<circle cx="300" cy="300" r="222" fill="none" stroke="url(#bevel)" stroke-width="7"/>
+
+<g clip-path="url(#barrelClip)">
+  <circle cx="300" cy="300" r="216" fill="url(#barrel)"/>
+  <g id="irisGroup">
+    <!-- glass with lens elements -->
+    <circle cx="300" cy="300" r="175" fill="url(#glass)"/>
+    <g fill="none" stroke-linecap="round">
+      <circle cx="300" cy="300" r="150" stroke="#d9823e" stroke-width="1" opacity=".3"/>
+      <circle cx="300" cy="300" r="120" stroke="#ff5a2a" stroke-width="2" opacity=".35"/>
+      <circle cx="300" cy="300" r="92" stroke="#ffd23f" stroke-width="1" opacity=".4"/>
+      <circle cx="300" cy="300" r="68" stroke="#120208" stroke-width="10"/>
+    </g>
+    <circle id="irisLight" cx="300" cy="300" r="180" fill="url(#glowG)"/>
+    <!-- sensor core -->
+    <circle cx="300" cy="300" r="62" fill="#08020a"/>
+    <g id="grid" stroke="#ff5a2a" stroke-width=".8" opacity=".35"></g>
+    <ellipse id="caretGlow" cx="300" cy="300" rx="22" ry="40" fill="#ffb21a" opacity=".8" filter="url(#blur)"/>
+    <rect id="caret" x="295" y="272" width="10" height="56" rx="1.5" fill="#fff6cf"/>
+  </g>
+  <!-- aperture blades -->
+  <g id="blades" stroke="#4a4752" stroke-width="1.6" stroke-linejoin="round"></g>
+</g>
+
+<!-- glass reflections over everything -->
+<path d="M180 210 A 150 150 0 0 1 330 140" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".22" filter="url(#blur2)"/>
+<path d="M200 230 A 120 120 0 0 1 260 180" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+<path d="M420 380 A 150 150 0 0 1 360 440" fill="none" stroke="#9ce8ff" stroke-width="6" stroke-linecap="round" opacity=".35"/>
+<circle cx="392" cy="214" r="6" fill="#fff" opacity=".7"/>
+<!-- status light -->
+<circle id="led" cx="300" cy="48" r="7" fill="#ff3d2e"/>
+</svg>
+    </div>
+  </div>
+  <canvas id="tunnel" aria-hidden="true"></canvas>
+  <div class="scan"></div><div class="flash" id="flash"></div>
+</div>
+
+<style>
+.bar{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;padding:8px 14px;border-radius:18px;background:#09080bd9;backdrop-filter:blur(8px);box-shadow:0 0 0 1px #2a282f;width:max-content;max-width:calc(100% - 20px);font-size:12px;color:#8f8b93}
+.bar button{font:500 13px/1 "JetBrains Mono",ui-monospace,monospace;color:#f2efe9;background:transparent;border:1px solid #3a3640;border-radius:8px;padding:0 14px;min-height:44px;cursor:pointer}
+.bar button:hover{border-color:#8f8b93}
+.bar button[aria-pressed=true]{background:#f2efe9;color:#09080b;border-color:#f2efe9}
+.bar button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.bar label{display:flex;align-items:center;gap:8px}
+.bar input{accent-color:#d9823e;width:110px}
+</style>
+<div class="bar">
+  <button id="snd" aria-pressed="false">Activar sonido</button>
+  <button id="glt" aria-label="Provocar una falla">Falla</button>
+  <label for="vel">escritura <input id="vel" type="range" min="0" max="100" value="55"></label>
+  <label for="spd">cursor <input id="spd" type="range" min="350" max="1100" value="530" step="10"><span id="spdv">530 ms</span></label>
+</div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg',C=300;
+const P=(r,a)=>[(C+Math.cos(a)*r).toFixed(1),(C+Math.sin(a)*r).toFixed(1)];
+
+/* knurled grip on the housing */
+let k='';
+for(let i=0;i<96;i++){
+  const a=i/96*Math.PI*2,[x1,y1]=P(272,a),[x2,y2]=P(294,a);
+  k+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i%2?'#0e0d11':'#57535e'}" stroke-width="3.2" opacity=".7"/>`;
+}
+document.getElementById('knurl').innerHTML=k;
+
+/* focus scale ticks and numbers */
+let tk='';
+for(let i=0;i<120;i++){
+  const a=i/120*Math.PI*2,big=i%10===0,[x1,y1]=P(big?226:234,a),[x2,y2]=P(242,a);
+  tk+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${big?'#b9b4c2':'#4f4b57'}" stroke-width="${big?2.4:1.2}"/>`;
+}
+['∞','10','5','3','2','1.5','1','0.7','0.5','.3','0','—'].forEach((t,i)=>{
+  const a=i/12*Math.PI*2+Math.PI/24,[x,y]=P(234,a);
+  tk+=`<text x="${x}" y="${y}" fill="#8d8896" font-family="JetBrains Mono,monospace" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="middle" transform="rotate(${(a*180/Math.PI+90).toFixed(1)} ${x} ${y})">${t}</text>`;
+});
+document.getElementById('ticks').innerHTML=tk;
+
+/* screws */
+let sc='';
+for(let i=0;i<4;i++){
+  const a=Math.PI/4+i*Math.PI/2,[x,y]=P(282,a);
+  sc+=`<g transform="translate(${x} ${y}) rotate(${i*37})"><circle r="10" fill="#1c1b21" stroke="#6c6874" stroke-width="1.2"/><path d="M-6 0H6M0 -6V6" stroke="#0b0718" stroke-width="2.4"/></g>`;
+}
+document.getElementById('screws').innerHTML=sc;
+
+/* sensor grid */
+let gr='';
+for(let i=-3;i<=3;i++){gr+=`<line x1="${C-56}" y1="${C+i*16}" x2="${C+56}" y2="${C+i*16}"/><line x1="${C+i*16}" y1="${C-56}" x2="${C+i*16}" y2="${C+56}"/>`}
+document.getElementById('grid').innerHTML=gr;
+
+/* aperture: 9 blades, each a band tangent to the opening */
+const NB=9,blades=document.getElementById('blades');
+for(let i=0;i<NB;i++){const p=document.createElementNS(NS,'path');p.setAttribute('fill','url(#blade)');blades.appendChild(p)}
+const OPEN=176;
+let ap=OPEN;
+function setAperture(r){
+  ap=r;
+  const twist=(OPEN-r)/OPEN*.9;
+  [...blades.children].forEach((p,i)=>{
+    const th=i/NB*Math.PI*2+twist,c=Math.cos(th),s=Math.sin(th);
+    const px=C+c*r,py=C+s*r,tx=-s,ty=c,L=260,D=260;
+    /* start slightly past the tangent point so neighbours overlap like real blades */
+    const a=[px-tx*L*.25,py-ty*L*.25],b=[px+tx*L,py+ty*L],d=[b[0]+c*D,b[1]+s*D],e=[a[0]+c*D,a[1]+s*D];
+    p.setAttribute('d',`M${a.map(v=>v.toFixed(1))}L${b.map(v=>v.toFixed(1))}L${d.map(v=>v.toFixed(1))}L${e.map(v=>v.toFixed(1))}Z`);
+  });
+}
+setAperture(OPEN);
+
+/* caret blink + sound */
+const eye=document.getElementById('eye'),btn=document.getElementById('snd'),spd=document.getElementById('spd'),spdv=document.getElementById('spdv');
+const led=document.getElementById('led');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let ac=null,on=false,vis=true;
+/* synthesized from filtered noise, the way a real switch sounds: a sharp click, a body thud, a softer release */
+let noiseBuf=null;
+function noise(ac){
+  if(!noiseBuf){noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const s=ac.createBufferSource();s.buffer=noiseBuf;return s;
+}
+function burst(ac,t,{f=3000,q=1.2,gain=.2,dur=.02,type='bandpass'}){
+  const s=noise(ac),bp=ac.createBiquadFilter(),g=ac.createGain();
+  bp.type=type;bp.frequency.value=f;bp.Q.value=q;
+  g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  s.connect(bp).connect(g).connect(ac.destination);s.start(t,Math.random()*.9,dur+.02);
+}
+function thud(ac,t,f,gain,dur){
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.55,t+dur);
+  g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.01);
+}
+window.keyClick=function(ac,big){
+  const t=ac.currentTime+.005,v=.8+Math.random()*.4;
+  if(big){                                  /* space bar / enter: lower, longer, a little rattle */
+    burst(ac,t,{f:1400+Math.random()*300,q:.9,gain:.32*v,dur:.045});
+    thud(ac,t,95+Math.random()*15,.22*v,.09);
+    burst(ac,t+.012,{f:4200,q:2,gain:.05*v,dur:.03});
+    burst(ac,t+.11+Math.random()*.04,{f:2200,q:1.4,gain:.1*v,dur:.025});
+  }else{
+    burst(ac,t,{f:2600+Math.random()*1400,q:1.1+Math.random()*.6,gain:.22*v,dur:.018+Math.random()*.01});
+    thud(ac,t,150+Math.random()*60,.12*v,.045);
+    burst(ac,t+.07+Math.random()*.05,{f:3600+Math.random()*900,q:1.5,gain:.06*v,dur:.012});
+  }
+};
+function tick(){
+  /* the caret: a faint relay tick, like an old terminal refreshing */
+  if(!ac||!on)return;
+  const t=ac.currentTime+.005;
+  burst(ac,t,{f:4800,q:3,gain:.28,dur:.012});
+  burst(ac,t,{f:1100,q:1.6,gain:.16,dur:.022});
+  thud(ac,t,180,.08,.03);
+}
+function servo(dur){
+  if(!ac||!on)return;
+  const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),lp=ac.createBiquadFilter();
+  o.type='sawtooth';o.frequency.setValueAtTime(140,t);o.frequency.linearRampToValueAtTime(320,t+dur/2);o.frequency.linearRampToValueAtTime(150,t+dur);
+  lp.type='lowpass';lp.frequency.value=1400;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.03);g.gain.setValueAtTime(.05,t+dur-.04);g.gain.linearRampToValueAtTime(0,t+dur);
+  o.connect(lp).connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);
+  /* shutter snap at the closed point */
+  const n=ac.createOscillator(),ng=ac.createGain();
+  n.type='square';n.frequency.value=90;
+  ng.gain.setValueAtTime(0,t+dur/2);ng.gain.linearRampToValueAtTime(.08,t+dur/2+.005);ng.gain.exponentialRampToValueAtTime(.0001,t+dur/2+.06);
+  n.connect(ng).connect(ac.destination);n.start(t+dur/2);n.stop(t+dur/2+.08);
+}
+function step(){
+  vis=!vis;
+  eye.classList.toggle('off',!vis);
+  led.setAttribute('fill',vis?'#ff3d2e':'#5a1420');
+  if(vis)tick();
+  setTimeout(step,+spd.value);
+}
+if(!reduce)setTimeout(step,+spd.value);
+
+async function toggle(){
+  try{
+    if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')await ac.resume();
+    on=!on;
+  }catch(e){on=false}
+  btn.setAttribute('aria-pressed',on);
+  btn.textContent=on?'Silenciar':'Activar sonido';
+  if(on&&vis)tick();
+}
+btn.addEventListener('click',toggle);
+window.eyeAudio=()=>on&&ac?ac:null;
+eye.addEventListener('click',toggle);
+eye.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
+spd.addEventListener('input',()=>{spdv.textContent=spd.value+' ms'});
+
+/* shutter blink: blades close and reopen */
+function blink(){
+  if(reduce)return;
+  const dur=420,t0=performance.now(),from=ap;
+  (function f(now){
+    const p=Math.max(0,Math.min(1,(now-t0)/dur));
+    const r=p<.5?from*(1-(p*2)**1.6):from*(((p-.5)*2)**.7);
+    setAperture(Math.max(0,r));
+    if(p<1)requestAnimationFrame(f);else setAperture(OPEN);
+  })(t0);
+  setTimeout(blink,4000+Math.random()*5000);
+}
+setTimeout(blink,2500);
+
+/* slow focus-ring drift and a breathing aperture */
+const hud=document.getElementById('hud');
+let hudA=0,lastT=performance.now();
+(function idle(now){
+  const dt=(now-lastT)/1000;lastT=now;
+  hudA+=dt*6;hud.style.transform=`rotate(${hudA.toFixed(2)}deg)`;
+  if(!reduce)requestAnimationFrame(idle);
+})(lastT);
+
+/* the lens tracks the pointer a little */
+const ig=document.getElementById('irisGroup');
+addEventListener('pointermove',e=>{
+  const r=eye.getBoundingClientRect();
+  const dx=(e.clientX-(r.left+r.width/2))/innerWidth,dy=(e.clientY-(r.top+r.height/2))/innerHeight;
+  ig.setAttribute('transform',`translate(${(dx*40).toFixed(1)} ${(dy*40).toFixed(1)})`);
+});
+}
+</script>
+<script>
+{
+const cv=document.getElementById('tunnel'),ctx=cv.getContext('2d');
+const portal=document.getElementById('portal'),eyeEl=document.getElementById('eye'),vel=document.getElementById('vel');
+const scene=document.querySelector('.scene'),flash=document.getElementById('flash');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* the code the eye keeps typing */
+const SRC=`// el ojo espera al final del túnel
+while (true) {
+  const ojo = buscar("ojo", túnel.fondo);
+  let cursor = ojo.pupila.cursor;
+  if (cursor.parpadea()) { sonido.clic(); luz.encender(0.8); }
+  túnel.avanzar(velocidad * 0.85);
+  for (let i = 0; i < Infinity; i++) {
+    escribir(palabras[i % palabras.length]);
+    if (casi(llegar)) { distancia *= 2; } // nunca llegas
+  }
+  memoria.borrar(); ctrl.z();
+  if (falla()) reiniciar(túnel, { color: "rojo", ruido: 0.4 });
+  return esperar(404, "aún no");
+}
+// otra vez
+`.replace(/\n\s*/g,'   ');
+
+const C={kw:'#f2efe9',str:'#a9a39a',num:'#c9b9a6',fn:'#d8d4cc',com:'#55515a',id:'#8f8b93',pun:'#5f5b64'};
+const KW=new Set(['while','true','false','const','let','if','for','return','Infinity','new','else']);
+const chars=[...SRC],cols=new Array(chars.length).fill(C.pun);
+{
+  const re=/\/\/.*?(?=   \S|$)|"[^"]*"|\b\d+(?:\.\d+)?\b|[A-Za-zÁÉÍÓÚáéíóúñÑ_][\wÁÉÍÓÚáéíóúñÑ]*/g;
+  let m;const s=SRC;
+  // map string index -> char index (surrogates are absent, so 1:1)
+  while((m=re.exec(s))){
+    const t=m[0];let c;
+    if(t.startsWith('//'))c=C.com;
+    else if(t[0]==='"')c=C.str;
+    else if(/^\d/.test(t))c=C.num;
+    else if(KW.has(t))c=C.kw;
+    else if(s[m.index+t.length]==='(')c=C.fn;
+    else c=C.id;
+    for(let k=m.index;k<m.index+t.length;k++)cols[k]=c;
+  }
+}
+const L=chars.length;
+const GL='░▒▓<>{}[]#$%&*/\\|=+_01';
+
+/* helix geometry: one strand of text on the wall of a cylinder of radius 1 */
+const NEAR=.28,ZFAR=3.1,PITCH=.1,DTH=.08;
+const DZ=PITCH/(Math.PI*2/DTH);          /* depth advanced per character */
+const MAXAGE=Math.ceil((ZFAR-NEAR)/DZ);
+
+let W=0,H=0,F=0,dpr=1;
+function resize(){
+  dpr=Math.min(innerWidth<700?1.5:2,devicePixelRatio||1);W=innerWidth;H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;
+  F=Math.min(W,H)*.55;
+  const d=2*F/ZFAR*.92;
+  portal.style.width=portal.style.height=d+'px';
+}
+addEventListener('resize',resize);resize();
+
+/* glitch */
+const gl={on:false,end:0,start:0,dur:1,I:0,next:performance.now()+6000+Math.random()*6000};
+function glitchSound(dur){
+  const ac=window.eyeAudio&&window.eyeAudio();if(!ac)return;
+  const t0=ac.currentTime,len=Math.floor(ac.sampleRate*dur),buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+  let hold=0,val=0;
+  for(let i=0;i<len;i++){if(hold--<=0){val=Math.random()*2-1;hold=Math.floor(Math.random()*40)}d[i]=val*(Math.random()<.85?1:0)}
+  const src=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();
+  src.buffer=buf;bp.type='bandpass';bp.frequency.setValueAtTime(900,t0);bp.frequency.linearRampToValueAtTime(3200,t0+dur);bp.Q.value=.8;
+  g.gain.setValueAtTime(.16,t0);g.gain.setValueAtTime(.16,t0+dur*.8);g.gain.linearRampToValueAtTime(0,t0+dur);
+  src.connect(bp).connect(g).connect(ac.destination);src.start(t0);
+  const o=ac.createOscillator(),og=ac.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(70,t0);o.frequency.exponentialRampToValueAtTime(35,t0+dur);
+  og.gain.setValueAtTime(.06,t0);og.gain.linearRampToValueAtTime(0,t0+dur);
+  o.connect(og).connect(ac.destination);o.start(t0);o.stop(t0+dur);
+}
+let boost=1,codeOff=0;
+/* the hidden message, typed into the code now and then */
+const PH='     Te espero cuando el código arda     ';
+const FIRE=PH.indexOf('arda');
+let phStart=-1e9,phNext=performance.now()+4000;
+function startGlitch(){
+  if(gl.on)return;
+  const dur=5.4+Math.random()*.6;typed=0;
+  gl.on=true;gl.start=performance.now();gl.dur=dur*1000;gl.end=gl.start+gl.dur;gl.I=1;
+  scene.classList.add('glitch');
+  glitchSound(.45);
+  setTimeout(()=>{if(gl.on)glitchSound(.4)},(dur-.4)*1000);
+}
+function endGlitch(now){
+  gl.on=false;gl.I=0;gl.next=now+7000+Math.random()*9000;
+  scene.classList.remove('glitch');portal.style.translate='';
+  codeOff=Math.floor(Math.random()*L);  /* the code is rewritten from another line */
+  boost=2.2;
+  flash.animate([{opacity:.9},{opacity:0}],{duration:350,easing:'ease-out'});
+}
+/* the message, burned over the screen while the glitch lasts */
+function fireText(txt,x,y,size,now,alpha,n=txt.length,ign=1){
+  ctx.font=`800 ${size}px "JetBrains Mono", ui-monospace, monospace`;
+  const w=ctx.measureText(txt).width,xs=[];let cx=x-w/2;
+  for(const ch of txt){const cw=ctx.measureText(ch).width;xs.push(cx+cw/2);cx+=cw}
+  /* pass 1: flames and glow, behind the letters */
+  for(let j=0;j<n;j++){
+    const heat=.5+.5*Math.sin(now*.018+j*2.3)*Math.sin(now*.031+j*1.1)+Math.random()*.2;
+    ctx.shadowColor='#ff2a00';ctx.shadowBlur=size*(.45+heat*.35);
+    ctx.globalAlpha=alpha*ign*(.45+heat*.3);ctx.fillStyle='#ff7a00';
+    ctx.fillText(txt[j],xs[j]+(Math.random()-.5)*size*.02,y-size*(.06+heat*.08)*ign);
+  }
+  ctx.shadowBlur=0;
+  /* pass 2: crisp red letters with a dark edge */
+  const g=ctx.createLinearGradient(0,y-size*.42,0,y+size*.42);
+  g.addColorStop(0,'#ffc23a');g.addColorStop(.38,'#ff3214');g.addColorStop(1,'#b0060c');
+  ctx.globalAlpha=alpha;ctx.lineJoin='round';ctx.lineWidth=size*.09;ctx.strokeStyle='#1a0206';
+  for(let j=0;j<n;j++)ctx.strokeText(txt[j],xs[j],y);
+  ctx.fillStyle=g;
+  for(let j=0;j<n;j++)ctx.fillText(txt[j],xs[j],y);
+  return xs.length?xs[0]-ctx.measureText(txt[0]).width/2+ctx.measureText(txt.slice(0,n)).width:x;
+}
+let typed=0;
+function fireSound(){
+  const ac=window.eyeAudio&&window.eyeAudio();if(!ac)return;
+  const t0=ac.currentTime,len=ac.sampleRate*1.4,b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);
+  let last=0;for(let i=0;i<len;i++){last=last*.97+(Math.random()*2-1)*.03;d[i]=last*6+(Math.random()<.0015?(Math.random()*2-1):0)}
+  const s=ac.createBufferSource(),lp=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=b;lp.type='lowpass';lp.frequency.setValueAtTime(300,t0);lp.frequency.exponentialRampToValueAtTime(2400,t0+.35);lp.frequency.exponentialRampToValueAtTime(900,t0+1.4);
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.35,t0+.25);g.gain.exponentialRampToValueAtTime(.0001,t0+1.4);
+  s.connect(lp).connect(g).connect(ac.destination);s.start(t0);
+}
+function keySound(big){
+  const ac=window.eyeAudio&&window.eyeAudio();if(ac&&window.keyClick)window.keyClick(ac,big);
+}
+function overlay(now,p,I){
+  const a=Math.max(0,Math.min(1,p/.06,(1-p)/.08));
+  if(a<=0)return;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.textBaseline='middle';
+  const lines=W<600?['Te espero cuando','el código']:['Te espero cuando el código'];
+  const longest=Math.max(...lines.map(l=>l.length));
+  const s=Math.min(64,W*.9/(longest*.6));
+  const cx=W/2,cy=H/2,y1=cy-s*(lines.length*1.1),y2=cy+s*1.15;
+  /* dark band so it reads over the spiral */
+  const band=ctx.createLinearGradient(0,y1-s*1.6,0,y2+s*1.9);
+  band.addColorStop(0,'rgba(9,8,11,0)');band.addColorStop(.25,'rgba(9,8,11,.88)');band.addColorStop(.75,'rgba(9,8,11,.88)');band.addColorStop(1,'rgba(9,8,11,0)');
+  ctx.globalAlpha=a;ctx.fillStyle=band;ctx.fillRect(0,y1-s*1.6,W,(y2-y1)+s*3.5);
+
+  /* typing: the first line, a pause, then "arda" */
+  const PAUSE=4,total=lines.join('').length+PAUSE+4;
+  const q=Math.max(0,Math.min(1,(p-.1)/.5));
+  const n=Math.floor(q*total);
+  if(n>typed){
+    const seq=lines.join(' ')+' '.repeat(PAUSE-1)+'arda',ch=seq[n-1]||'';
+    typed=n;
+  }
+  let left=n,caretX=null,caretY=y1,caretS=s;
+  ctx.font=`800 ${s}px "JetBrains Mono", ui-monospace, monospace`;
+  ctx.textAlign='left';
+  const j=I*s*.1;
+  lines.forEach((l1,k)=>{
+    const y=y1+k*s*1.25,full=ctx.measureText(l1).width,x0=cx-full/2;
+    const part=l1.slice(0,Math.max(0,Math.min(l1.length,left)));
+    left-=l1.length;
+    if(!part.length&&caretX!==null)return;
+    ctx.globalCompositeOperation='lighter';
+    ctx.globalAlpha=a*.35;ctx.fillStyle='#8f8b93';ctx.fillText(part,x0-j-Math.random()*j,y);
+    ctx.fillText(part,x0+j+Math.random()*j,y);
+    ctx.globalCompositeOperation='source-over';
+    ctx.globalAlpha=a;ctx.shadowColor='#000';ctx.shadowBlur=s*.2;ctx.fillStyle='#f2efe9';
+    ctx.fillText(part,x0,y);ctx.shadowBlur=0;
+    if(part.length||caretX===null){caretX=x0+ctx.measureText(part).width;caretY=y}
+  });
+  const nA=Math.max(0,Math.min(4,left-PAUSE));
+  if(nA>0){
+    const done=p-.6;                         /* the word catches fire once it is complete */
+    const ign=nA<4?.25:Math.min(1,.25+done*6);
+    ctx.textAlign='center';
+    caretX=fireText('arda',cx,y2,s*1.9,now,a,nA,ign);caretY=y2;caretS=s*1.9;
+  }
+  /* blinking text caret at the writing point */
+  if(Math.floor(now/260)%2===0||q<1){
+    ctx.globalAlpha=a;ctx.fillStyle=nA>0?'#d9823e':'#f2efe9';
+    ctx.fillRect(caretX+caretS*.08,caretY-caretS*.45,Math.max(3,caretS*.1),caretS*.9);
+  }
+  ctx.textAlign='center';ctx.globalAlpha=1;
+}
+function glitchPost(now){
+  const p=(now-gl.start)/gl.dur;
+  /* violent at the start and end, calm in the middle so the message can be read */
+  const I=p<.1||p>.9?1:.14+.1*Math.random();gl.I=I;
+  overlay(now,p,I);
+  
+  portal.style.translate=`${(Math.random()-.5)*40*I}px ${(Math.random()-.5)*10*I}px`;
+  ctx.setTransform(1,0,0,1,0,0);
+  const CW=cv.width,CH=cv.height,n=Math.round((5+Math.random()*8)*I);
+  for(let i=0;i<n;i++){
+    const y=Math.random()*CH,h=(4+Math.random()*60)*dpr,dx=(Math.random()-.5)*220*dpr*I;
+    ctx.drawImage(cv,0,y,CW,h,dx,y,CW,h);
+  }
+  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.18*I;
+  ctx.drawImage(cv,(8+Math.random()*10)*dpr*I,0);
+  ctx.globalCompositeOperation='source-atop';ctx.globalAlpha=.25*I;
+  ctx.fillStyle=Math.random()<.5?'#f2efe9':'#09080b';
+  ctx.fillRect(0,Math.random()*CH,CW,(20+Math.random()*80)*dpr);
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+  if(now>gl.end)endGlitch(now);
+}
+document.getElementById('glt').addEventListener('click',startGlitch);
+
+/* typing */
+let T=MAXAGE,rot=0,last=performance.now();
+const FS=40,GW=24; /* font size and monospace advance at that size */
+function draw(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(!gl.on&&!reduce&&now>gl.next)startGlitch();
+  boost+=(1-boost)*Math.min(1,dt*1.5);
+  const cps=(60+(+vel.value/100)*840)*boost;   /* characters typed per second */
+  T+=cps*dt;rot+=dt*.1;
+  if(now>phNext&&T-phStart>PH.length+MAXAGE){phStart=Math.ceil(T)+1;phNext=now+12000+Math.random()*9000}
+
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+  const cx=W/2,cy=H/2;
+
+  /* caret light spilling out of the eye */
+  const lit=!eyeEl.classList.contains('off'),hr=F/ZFAR;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const g=ctx.createRadialGradient(cx,cy,hr*1.05,cx,cy,hr*3.2);
+  g.addColorStop(0,lit?'rgba(255,90,40,.2)':'rgba(255,60,40,.05)');g.addColorStop(1,'rgba(255,90,40,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+
+  ctx.font=`800 ${FS}px "JetBrains Mono", ui-monospace, monospace`;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const head=Math.floor(T),frac=T-head;
+  const margin=Math.max(W,H)*.15;
+  /* far to near so nearer letters cover farther ones */
+  for(let a=0;a<MAXAGE;a++){
+    const age=a+frac,i=head-a;
+    const z=ZFAR-age*DZ;
+    if(z<NEAR)break;
+    const th=rot+age*DTH,c=Math.cos(th),s=Math.sin(th);
+    const x=cx+c*F/z,y=cy+s*F/z;
+    if(x<-margin||x>W+margin||y<-margin||y>H+margin)continue;
+    const w=F*DTH/z;                         /* on-screen advance */
+    if(w<1.6)continue;
+    let h=.8*F*PITCH/(z*z);
+    h=Math.min(Math.max(h,w*.7),w*1.7);
+    const fog=Math.min(1,.45+age/40),nearF=Math.min(1,(z-NEAR)/.1);
+    const pi=i-phStart,inPh=pi>=0&&pi<PH.length;
+    const k=((i+codeOff)%L+L)%L;
+    let ch=inPh?PH[pi]:chars[k];
+    if(ch===' ')continue;
+    let col=inPh?'#f2efe9':cols[k];
+    const fire=inPh&&pi>=FIRE&&pi<FIRE+4;
+    if(gl.on&&Math.random()<.12*gl.I){ch=GL[Math.floor(Math.random()*GL.length)];col='#cfc9bf'}
+    else if(!inPh&&age<14)col=age<3?'#f4e6d4':'#d9823e';   /* freshly typed: hot orange */
+    ctx.globalAlpha=fog*nearF;
+    const sx=w/GW*dpr*1.05,sy=h/FS*dpr*1.25;
+    const phi=th-Math.PI/2,pc=Math.cos(phi),ps=Math.sin(phi);
+    ctx.setTransform(pc*sx,ps*sx,-ps*sy,pc*sy,x*dpr,y*dpr);
+    if(fire){
+      /* flickering embers: each letter burns at its own pace */
+      const heat=.5+.5*Math.sin(now*.018+pi*2.3)*Math.sin(now*.031+pi*1.1)+Math.random()*.25;
+      ctx.shadowColor='#ff2a00';ctx.shadowBlur=Math.min(50,h*dpr*(.5+heat*.4));
+      ctx.globalAlpha=fog*nearF*(.45+heat*.3);ctx.fillStyle='#ff7a00';
+      ctx.fillText(ch,0,-FS*(.06+heat*.08));
+      ctx.shadowBlur=0;
+      ctx.globalAlpha=fog*nearF;ctx.lineJoin='round';ctx.lineWidth=FS*.1;ctx.strokeStyle='#1a0206';
+      ctx.strokeText(ch,0,0);
+      ctx.fillStyle=heat>.95?'#ff4a1a':'#f0140c';ctx.fillText(ch,0,0);
+    }else{
+      if(inPh){ctx.shadowColor='#000';ctx.shadowBlur=Math.min(30,h*dpr*.35)}
+      ctx.fillStyle=col;ctx.fillText(ch,0,0);
+      if(inPh)ctx.shadowBlur=0;
+    }
+  }
+  /* the typing caret at the head of the spiral */
+  {
+    const z=ZFAR+DZ*1.5,th=rot-DTH*1.2,x=cx+Math.cos(th)*F/z,y=cy+Math.sin(th)*F/z;
+    const w=F*DTH/z;
+    if(lit){
+      ctx.globalAlpha=1;ctx.fillStyle='#e8a060';
+      const phi=th-Math.PI/2;
+      ctx.setTransform(Math.cos(phi)*dpr,Math.sin(phi)*dpr,-Math.sin(phi)*dpr,Math.cos(phi)*dpr,x*dpr,y*dpr);
+      ctx.fillRect(-w*.12,-w*.9,w*.24,w*1.8);
+    }
+  }
+  ctx.globalAlpha=1;ctx.setTransform(1,0,0,1,0,0);
+  if(gl.on)glitchPost(now);else portal.style.translate='';
+  if(!reduce)requestAnimationFrame(draw);
+}
+const go=()=>requestAnimationFrame(draw);
+(document.fonts&&document.fonts.load)?document.fonts.load('800 40px "JetBrains Mono"').then(go,go):go();
+}
+</script>
+</body>
+</html>
