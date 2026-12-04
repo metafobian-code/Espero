@@ -289,11 +289,19 @@ let hudA=0,lastT=performance.now();
 
 /* the lens tracks the pointer a little */
 const ig=document.getElementById('irisGroup');
+// solo con ratón (con el dedo se quedaba torcida); vuelve al centro cuando el cursor se va o se queda quieto
+let igT=0;
+const centerIris=()=>ig.setAttribute('transform','translate(0 0)');
+ig.style.transition='transform .6s ease';
 addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse')return;
   const r=eye.getBoundingClientRect();
   const dx=(e.clientX-(r.left+r.width/2))/innerWidth,dy=(e.clientY-(r.top+r.height/2))/innerHeight;
   ig.setAttribute('transform',`translate(${(dx*40).toFixed(1)} ${(dy*40).toFixed(1)})`);
+  clearTimeout(igT);igT=setTimeout(centerIris,2500);
 });
+document.documentElement.addEventListener('mouseleave',centerIris);
+addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')centerIris();});
 }
 </script>
 <script>
