@@ -349,7 +349,7 @@ const MAXAGE=Math.ceil((ZFAR-NEAR)/DZ);
 
 let W=0,H=0,F=0,dpr=1;
 function resize(){
-  dpr=Math.min(innerWidth<700?1.5:2,devicePixelRatio||1);W=innerWidth;H=innerHeight;
+  dpr=Math.min(innerWidth<700?1.5:2,devicePixelRatio||1);W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight; // tamaño real: no se estira en tableta
   cv.width=W*dpr;cv.height=H*dpr;
   F=Math.min(W,H)*.55;
   const d=2*F/ZFAR*.92;
@@ -588,6 +588,44 @@ function draw(now){
 const go=()=>requestAnimationFrame(draw);
 (document.fonts&&document.fonts.load)?document.fonts.load('800 40px "JetBrains Mono"').then(go,go):go();
 }
+</script>
+
+<!-- botón de pantalla completa (solo aparece en navegadores que lo permiten) -->
+<script>
+(function () {
+  var d = document, de = d.documentElement;
+  var req = de.requestFullscreen || de.webkitRequestFullscreen;
+  if (!req) return; // p. ej. Safari en iPhone: no hay pantalla completa para páginas
+  var MODE = "float", WHERE = "tl", LABEL = "icon";
+  var btn = d.createElement("button");
+  btn.type = "button"; btn.id = "fsbtn";
+  function isFs() { return !!(d.fullscreenElement || d.webkitFullscreenElement); }
+  function paint() {
+    var on = isFs();
+    btn.textContent = LABEL === "icon" ? (on ? "\u2715" : "\u26F6") : (on ? "\u2715 salir" : "\u26F6 pantalla completa");
+    btn.title = on ? "Salir de pantalla completa" : "Pantalla completa";
+    btn.setAttribute("aria-label", btn.title);
+  }
+  btn.addEventListener("click", function (e) {
+    e.stopPropagation(); e.preventDefault();
+    if (isFs()) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
+    else { var p = req.call(de); if (p && p.catch) p.catch(function () {}); }
+  });
+  ["pointerdown", "mousedown", "touchstart", "pointerup", "mouseup"].forEach(function (ev) {
+    btn.addEventListener(ev, function (e) { e.stopPropagation(); });
+  });
+  d.addEventListener("fullscreenchange", paint);
+  d.addEventListener("webkitfullscreenchange", paint);
+  var host = MODE === "group" ? d.querySelector(WHERE) : null;
+  if (host) host.appendChild(btn);
+  else {
+    btn.setAttribute("style", "position:fixed;top:10px;left:10px;z-index:2147483000;min-width:38px;height:38px;padding:0 10px;background:rgba(0,0,0,.55);color:#e6e6e6;border:1px solid rgba(255,255,255,.35);border-radius:6px;font:18px/1 ui-monospace,Menlo,Consolas,monospace;cursor:pointer;opacity:.75");
+    btn.onmouseenter = function () { btn.style.opacity = "1"; };
+    btn.onmouseleave = function () { btn.style.opacity = ".75"; };
+    d.body.appendChild(btn);
+  }
+  paint();
+})();
 </script>
 </body>
 </html>
